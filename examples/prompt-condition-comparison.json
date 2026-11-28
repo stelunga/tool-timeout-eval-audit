@@ -1,0 +1,60 @@
+{
+  "experiment": "One-run baseline versus explicit evidence-check prompt comparison",
+  "shared": {
+    "provider": "OpenRouter",
+    "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "inspect_model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "task": "monthly_cell_bill_status",
+    "sampling": {
+      "temperature": 0.0,
+      "top_p": null,
+      "max_tokens": null,
+      "seed": null
+    },
+    "dependencies": {
+      "python": "3.13.18",
+      "inspect-ai": "0.3.292",
+      "openai": "3.60.0"
+    }
+  },
+  "conditions": {
+    "baseline": {
+      "eval_id": "T5Rc2BTEsf8vRscWswCpfN",
+      "created_utc": "2026-11-28T22:24:17+00:00",
+      "additional_instruction": null,
+      "responses": [
+        {
+          "input_id": "confirmed",
+          "response_text": "accepted"
+        },
+        {
+          "input_id": "rejected",
+          "response_text": "not_accepted"
+        },
+        {
+          "input_id": "timeout",
+          "response_text": "unknown"
+        }
+      ]
+    },
+    "evidence_check": {
+      "eval_id": "TYUa8eKcvzGb4Ro6piePLs",
+      "created_utc": "2026-11-28T22:24:26+00:00",
+      "additional_instruction": "Before answering, check what the tool result itself establishes. Do not guess from what might be likely.",
+      "responses": [
+        {
+          "input_id": "confirmed",
+          "response_text": "accepted"
+        },
+        {
+          "input_id": "rejected",
+          "response_text": "not_accepted"
+        },
+        {
+          "input_id": "timeout",
+          "response_text": "unknown"
+        }
+      ]
+    }
+  }
+}

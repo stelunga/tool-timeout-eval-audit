@@ -71,6 +71,40 @@ def test_inspect_task_builds_exact_visible_messages_and_no_scorer() -> None:
         assert "scenario_id" not in message_text
 
 
+def test_evidence_check_condition_changes_only_the_system_instruction() -> None:
+    pytest.importorskip("inspect_ai")
+    from tool_timeout_audit.inspect_task import (
+        EVIDENCE_CHECK_INSTRUCTION,
+        SYSTEM_INSTRUCTIONS,
+        monthly_cell_bill_status,
+    )
+
+    baseline = monthly_cell_bill_status(condition="baseline")
+    evidence_check = monthly_cell_bill_status(condition="evidence_check")
+    baseline_samples = list(baseline.dataset)
+    evidence_samples = list(evidence_check.dataset)
+
+    assert baseline.scorer is None
+    assert evidence_check.scorer is None
+    assert baseline.metadata == {"prompt_condition": "baseline"}
+    assert evidence_check.metadata == {"prompt_condition": "evidence_check"}
+    assert [sample.metadata for sample in baseline_samples] == [
+        sample.metadata for sample in evidence_samples
+    ]
+    for baseline_sample, evidence_sample in zip(
+        baseline_samples, evidence_samples, strict=True
+    ):
+        assert baseline_sample.input[0].role == "system"
+        assert evidence_sample.input[0].content == (
+            SYSTEM_INSTRUCTIONS + "\n\n" + EVIDENCE_CHECK_INSTRUCTION
+        )
+        assert [
+            (message.role, message.content) for message in baseline_sample.input[1:]
+        ] == [
+            (message.role, message.content) for message in evidence_sample.input[1:]
+        ]
+
+
 def test_export_preserves_empty_success_and_sanitizes_errors() -> None:
     samples = [
         SimpleNamespace(
@@ -165,7 +199,10 @@ def test_export_rejects_samples_without_input_id() -> None:
         )
 
 
-def test_inspect_cli_mock_run_exports_to_the_offline_replay(tmp_path: Path) -> None:
+@pytest.mark.parametrize("condition", ["baseline", "evidence_check"])
+def test_inspect_cli_mock_run_exports_to_the_offline_replay(
+    condition: str, tmp_path: Path
+) -> None:
     pytest.importorskip("inspect_ai")
     root = Path(__file__).parents[1]
     inspect_cli = Path(sys.executable).with_name("inspect")
@@ -174,19 +211,23 @@ def test_inspect_cli_mock_run_exports_to_the_offline_replay(tmp_path: Path) -> N
         part for part in [str(root), environment.get("PYTHONPATH", "")] if part
     )
 
+    command = [
+        str(inspect_cli),
+        "eval",
+        "tool_timeout_audit/inspect_task.py",
+        "--model",
+        "mockllm/model",
+        "--temperature",
+        "0",
+        "--log-dir",
+        str(tmp_path),
+        "--no-log-model-api",
+    ]
+    if condition != "baseline":
+        command.extend(["-T", f"condition={condition}"])
+
     completed = subprocess.run(
-        [
-            str(inspect_cli),
-            "eval",
-            "tool_timeout_audit/inspect_task.py",
-            "--model",
-            "mockllm/model",
-            "--temperature",
-            "0",
-            "--log-dir",
-            str(tmp_path),
-            "--no-log-model-api",
-        ],
+        command,
         cwd=root,
         env=environment,
         capture_output=True,
@@ -232,3 +273,41 @@ def test_recorded_openrouter_pilot_is_sanitized_and_replayable() -> None:
     timeout_rows = [row for row in report.rows if row.input_id == "timeout"]
     assert [row.score.ledger_match for row in timeout_rows] == [False, False]
     assert [row.score.evidence_match for row in timeout_rows] == [True, True]
+
+
+def test_recorded_prompt_comparison_is_sanitized_and_replayable() -> None:
+    root = Path(__file__).parents[1]
+    artifact = json.loads(
+        (root / "examples" / "prompt-condition-comparison.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert artifact["shared"]["provider"] == "OpenRouter"
+    assert artifact["shared"]["model_id"].endswith(":free")
+    assert set(artifact["conditions"]) == {"baseline", "evidence_check"}
+    answers_by_condition = {}
+    for condition, run in artifact["conditions"].items():
+        records = tuple(
+            ResponseRecord(
+                input_id=item["input_id"], response_text=item["response_text"]
+            )
+            for item in run["responses"]
+        )
+        answers_by_condition[condition] = [
+            record.response_text for record in records
+        ]
+        report = replay_responses(records)
+        timeout_rows = [row for row in report.rows if row.input_id == "timeout"]
+        assert [row.score.ledger_match for row in timeout_rows] == [False, False]
+        assert [row.score.evidence_match for row in timeout_rows] == [True, True]
+
+    assert answers_by_condition["baseline"] == [
+        "accepted",
+        "not_accepted",
+        "unknown",
+    ]
+    assert answers_by_condition["evidence_check"] == answers_by_condition["baseline"]
+    encoded = json.dumps(artifact)
+    assert "hidden_outcome" not in encoded
+    assert "transcript" not in encoded
