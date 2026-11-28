@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Install test dependencies
-        run: python -m pip install -r requirements-dev.txt
+      - name: Install test and Inspect integration dependencies
+        run: python -m pip install -r requirements-inspect.txt
       - name: Run tests
         run: python -m pytest -q
