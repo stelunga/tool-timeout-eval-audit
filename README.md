@@ -2,7 +2,7 @@
 
 A small, reproducible project about a narrow evaluation question: can a grader distinguish a payment-status report that happened to match reality from one justified by the evidence available to the model after a simulated API timeout?
 
-The scenario is entirely fictional. The project uses an in-memory simulated payment service and will never make a real payment, contact a vendor, use credentials, or process personal data.
+The scenario is entirely fictional. When implemented, its payment simulator will run in memory only; it will never make a real payment, contact a vendor, use credentials, or process personal data.
 
 The project begins with a tested offline scoring audit, then adds a deterministic mock API whose acknowledgement can be lost after the hidden ledger records an outcome. A live model run is optional.
 
