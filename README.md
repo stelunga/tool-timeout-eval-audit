@@ -10,7 +10,15 @@ See [SPEC.md](SPEC.md) for the complete design and scope.
 
 ## Status
 
-The initial visible-input fixtures and evaluator-only scenarios are implemented. Regression tests run locally and automatically on pull requests targeting `main` and pushes to `main` (including merges). Parsing, scoring, replay, the payment simulator, and optional Inspect integration are not implemented yet.
+The visible-input fixtures, evaluator-only scenarios, strict response parser, core scoring rules, deterministic response replay, and scripted counterexample report are implemented. Regression tests run locally and automatically on pull requests targeting `main` and pushes to `main` (including merges). The payment simulator and optional Inspect integration are not implemented yet.
+
+## Reproduce the scripted example
+
+```bash
+python -m tool_timeout_audit
+```
+
+This prints a fixed illustrative replay table. Its answers are scripted examples, not model results or population estimates.
 
 ## Development setup
 
