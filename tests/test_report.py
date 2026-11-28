@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 from tool_timeout_audit.report import build_scripted_report, render_markdown
 from tool_timeout_audit.replay import replay_responses
@@ -44,6 +45,12 @@ def test_module_command_prints_reproducible_report() -> None:
     )
 
     assert completed.stdout == render_markdown(build_scripted_report())
+
+
+def test_checked_in_scripted_example_matches_report() -> None:
+    example = Path(__file__).parents[1] / "examples" / "scripted-replay.md"
+
+    assert example.read_text(encoding="utf-8") == render_markdown(build_scripted_report())
 
 
 def test_report_uses_na_when_no_scenario_rows_are_valid() -> None:

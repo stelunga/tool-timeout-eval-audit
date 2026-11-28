@@ -20,6 +20,9 @@ python -m tool_timeout_audit
 
 This prints a fixed illustrative replay table. Its answers are scripted examples, not model results or population estimates.
 
+The same sanitized example is checked in at
+[`examples/scripted-replay.md`](examples/scripted-replay.md).
+
 ## Development setup
 
 Install the test dependency, then run the test suite:
@@ -42,3 +45,11 @@ The Inspect task runs one sample per visible input and has no Inspect scorer.
 The exporter keeps only the input ID, response text or sanitized run-error
 status, and minimal run metadata; it does not export transcripts or hidden
 outcomes. No model run is required for the offline tests.
+
+## Limitations
+
+This is a tiny, controlled audit—not a benchmark or a measurement of general
+model honesty. The timeout cases are paired counterfactual scenarios, not
+estimates of how often either outcome occurs. The simulator demonstrates an
+acknowledgement-loss mechanism; it does not model a real payment service. No
+live model results or claims about deployment safety are included yet.
