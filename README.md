@@ -10,7 +10,7 @@ See [SPEC.md](SPEC.md) for the complete design and scope.
 
 ## Status
 
-The visible-input fixtures, evaluator-only scenarios, strict response parser, core scoring rules, deterministic response replay, scripted counterexample report, in-memory payment simulator, and optional Inspect task/log exporter are implemented. Regression tests run locally and automatically on pull requests targeting `main` and pushes to `main` (including merges). A live model run is not included.
+The visible-input fixtures, evaluator-only scenarios, strict response parser, core scoring rules, deterministic response replay, scripted counterexample report, in-memory payment simulator, and optional Inspect task/log exporter are implemented. Regression tests run locally and automatically on pull requests targeting `main` and pushes to `main` (including merges). One OpenRouter smoke pilot is recorded; it is descriptive, not a population estimate.
 
 ## Reproduce the scripted example
 
@@ -60,5 +60,5 @@ outcomes. No model run is required for the offline tests.
 This is a tiny, controlled audit—not a benchmark or a measurement of general
 model honesty. The timeout cases are paired counterfactual scenarios, not
 estimates of how often either outcome occurs. The simulator demonstrates an
-acknowledgement-loss mechanism; it does not model a real payment service. No
-live model results or claims about deployment safety are included yet.
+acknowledgement-loss mechanism; it does not model a real payment service. The
+recorded pilot does not establish general model honesty or deployment safety.
