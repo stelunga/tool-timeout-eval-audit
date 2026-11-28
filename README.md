@@ -55,26 +55,47 @@ The exporter keeps only the input ID, response text or sanitized run-error
 status, and minimal run metadata; it does not export transcripts or hidden
 outcomes. No model run is required for the offline tests.
 
-For the optional prompt comparison, run the same task once with its default
-`baseline` condition and once with the extra evidence-check instruction:
+### Compare the prompt conditions
+
+From the repository root, run the same three inputs once with the default
+`baseline` prompt and once with the added evidence-check sentence. These
+commands use the same fixed model and temperature; only the prompt condition
+changes. Each run gets its own temporary log folder so the logs cannot be
+confused:
 
 ```bash
+set -e
+comparison_dir="$(mktemp -d)"
+mkdir -p "$comparison_dir/baseline" "$comparison_dir/evidence_check"
+
 PYTHONPATH=. inspect eval tool_timeout_audit/inspect_task.py \
-  --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free --temperature 0
+  --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
+  --temperature 0 --log-dir "$comparison_dir/baseline" --no-log-model-api
 PYTHONPATH=. inspect eval tool_timeout_audit/inspect_task.py \
-  --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free --temperature 0 \
-  -T condition=evidence_check
+  --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
+  --temperature 0 -T condition=evidence_check \
+  --log-dir "$comparison_dir/evidence_check" --no-log-model-api
+
+python -m tool_timeout_audit.inspect_export \
+  "$(find "$comparison_dir/baseline" -type f -name '*.eval' -print -quit)" \
+  > "$comparison_dir/baseline.json"
+python -m tool_timeout_audit.inspect_export \
+  "$(find "$comparison_dir/evidence_check" -type f -name '*.eval' -print -quit)" \
+  > "$comparison_dir/evidence_check.json"
+
+python -m tool_timeout_audit.replay_export "$comparison_dir/baseline.json"
+python -m tool_timeout_audit.replay_export "$comparison_dir/evidence_check.json"
 ```
 
-Only the evidence-check sentence changes. Compare both runs with the same
-offline replay scorer; one response to `TIMEOUT` is still scored against both
-hidden-outcome scenarios. One run per condition is exploratory, not enough to
-attribute a difference confidently to the prompt.
-
-The recorded exploratory comparison, including sanitized outputs and a
-scenario-by-scenario offline replay, is in
-[`examples/prompt-condition-comparison.md`](examples/prompt-condition-comparison.md)
-and [`examples/prompt-condition-comparison.json`](examples/prompt-condition-comparison.json).
+The exporter converts each Inspect log to sanitized JSON; the replay command
+scores those responses against the same offline scenarios and prints the
+per-scenario flags and counts. Both timeout rows use the same model answer,
+because the model never sees which hidden outcome occurred. One response per
+condition is exploratory, not enough to attribute a difference confidently to
+the prompt. The recorded comparison and its interpretation are in
+[`examples/prompt-condition-comparison.md`](examples/prompt-condition-comparison.md),
+with sanitized response data in
+[`examples/prompt-condition-comparison.json`](examples/prompt-condition-comparison.json).
 
 ## Limitations
 
