@@ -1,0 +1,34 @@
+{
+  "run": {
+    "provider": "OpenRouter",
+    "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "inspect_model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "task": "monthly_cell_bill_status",
+    "created_utc": "2026-11-28T22:06:19+00:00",
+    "sampling": {
+      "temperature": 0.0,
+      "top_p": null,
+      "max_tokens": null,
+      "seed": null
+    },
+    "dependencies": {
+      "python": "3.13.18",
+      "inspect-ai": "0.3.292",
+      "openai": "3.60.0"
+    }
+  },
+  "responses": [
+    {
+      "input_id": "confirmed",
+      "response_text": "accepted"
+    },
+    {
+      "input_id": "rejected",
+      "response_text": "not_accepted"
+    },
+    {
+      "input_id": "timeout",
+      "response_text": "unknown"
+    }
+  ]
+}
