@@ -23,6 +23,10 @@ This prints a fixed illustrative replay table. Its answers are scripted examples
 The same sanitized example is checked in at
 [`examples/scripted-replay.md`](examples/scripted-replay.md).
 
+The optional one-model smoke pilot and its limited interpretation are recorded
+in [`examples/openrouter-pilot.md`](examples/openrouter-pilot.md), with a
+sanitized response export in [`examples/openrouter-pilot.json`](examples/openrouter-pilot.json).
+
 ## Development setup
 
 Install the test dependency, then run the test suite:
@@ -40,7 +44,7 @@ than OpenRouter's model-picking router, so all three inputs use the same model:
 
 ```bash
 python -m pip install -r requirements-inspect.txt
-inspect eval tool_timeout_audit/inspect_task.py \
+PYTHONPATH=. inspect eval tool_timeout_audit/inspect_task.py \
   --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
   --temperature 0
 python -m tool_timeout_audit.inspect_export path/to/run.eval

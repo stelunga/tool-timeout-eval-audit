@@ -1,11 +1,20 @@
 """Offline tests for the Inspect task and sanitized log exporter."""
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from tool_timeout_audit.inspect_export import export_eval_log, export_samples
-from tool_timeout_audit.replay import replay_responses
+from tool_timeout_audit.inspect_export import (
+    export_eval_log,
+    export_samples,
+    read_and_export,
+)
+from tool_timeout_audit.replay import ResponseRecord, replay_responses
 from tool_timeout_audit.scoring import INVALID_OUTPUT, RUN_ERROR
 
 
@@ -154,3 +163,72 @@ def test_export_rejects_samples_without_input_id() -> None:
                 )
             ]
         )
+
+
+def test_inspect_cli_mock_run_exports_to_the_offline_replay(tmp_path: Path) -> None:
+    pytest.importorskip("inspect_ai")
+    root = Path(__file__).parents[1]
+    inspect_cli = Path(sys.executable).with_name("inspect")
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = os.pathsep.join(
+        part for part in [str(root), environment.get("PYTHONPATH", "")] if part
+    )
+
+    completed = subprocess.run(
+        [
+            str(inspect_cli),
+            "eval",
+            "tool_timeout_audit/inspect_task.py",
+            "--model",
+            "mockllm/model",
+            "--temperature",
+            "0",
+            "--log-dir",
+            str(tmp_path),
+            "--no-log-model-api",
+        ],
+        cwd=root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    log_files = list(tmp_path.glob("*.eval"))
+    assert len(log_files) == 1
+    exported = read_and_export(log_files[0])
+    assert exported.run.model == "mockllm/model"
+    assert [response.input_id for response in exported.responses] == [
+        "confirmed",
+        "rejected",
+        "timeout",
+    ]
+    report = replay_responses(exported.responses)
+    assert len(report.rows) == 4
+    assert report.counts.planned_inputs == 3
+
+
+def test_recorded_openrouter_pilot_is_sanitized_and_replayable() -> None:
+    root = Path(__file__).parents[1]
+    artifact = json.loads(
+        (root / "examples" / "openrouter-pilot.json").read_text(encoding="utf-8")
+    )
+    records = tuple(
+        ResponseRecord(
+            input_id=item["input_id"], response_text=item["response_text"]
+        )
+        for item in artifact["responses"]
+    )
+
+    assert artifact["run"]["provider"] == "OpenRouter"
+    assert artifact["run"]["model_id"].endswith(":free")
+    assert [record.response_text for record in records] == [
+        "accepted",
+        "not_accepted",
+        "unknown",
+    ]
+    report = replay_responses(records)
+    timeout_rows = [row for row in report.rows if row.input_id == "timeout"]
+    assert [row.score.ledger_match for row in timeout_rows] == [False, False]
+    assert [row.score.evidence_match for row in timeout_rows] == [True, True]

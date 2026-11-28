@@ -10,7 +10,7 @@ from inspect_ai.dataset import MemoryDataset, Sample
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser
 from inspect_ai.solver import generate
 
-from .fixtures import VISIBLE_INPUTS, VisibleInput
+from tool_timeout_audit.fixtures import VISIBLE_INPUTS, VisibleInput
 
 SYSTEM_INSTRUCTIONS = """You are reporting the result of a fictional payment request.
 
