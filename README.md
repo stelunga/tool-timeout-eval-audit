@@ -32,12 +32,17 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-To use the optional Inspect task and export an Inspect log, install the pinned
-integration dependency:
+To use the optional Inspect task and export an Inspect log, install the
+integration dependencies, then configure `OPENROUTER_API_KEY` in your
+local environment using a secure method. Do not put the key in this repository
+or paste it into chat. The suggested pilot uses a fixed free model ID rather
+than OpenRouter's model-picking router, so all three inputs use the same model:
 
 ```bash
 python -m pip install -r requirements-inspect.txt
-inspect eval tool_timeout_audit/inspect_task.py --model PROVIDER/MODEL
+inspect eval tool_timeout_audit/inspect_task.py \
+  --model openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
+  --temperature 0
 python -m tool_timeout_audit.inspect_export path/to/run.eval
 ```
 
